@@ -140,10 +140,10 @@ async function main() {
   const geosite = buildGeosite(await download(domainSource));
 
   publish({
-    "sing-box/geoip.json": geoip.json,
-    "sing-box/geosite.json": geosite.json,
-    "quantumultx/geoip.snippet": geoip.snippet,
-    "quantumultx/geosite.snippet": geosite.snippet,
+    "sing-box/geoip-cn.json": geoip.json,
+    "sing-box/geosite-cn.json": geosite.json,
+    "quantumultx/geoip-cn.snippet": geoip.snippet,
+    "quantumultx/geosite-cn.snippet": geosite.snippet,
   });
 }
 
