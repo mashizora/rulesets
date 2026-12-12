@@ -67,8 +67,15 @@ function readDomainRules(text: string): string[] {
   return list.rules;
 }
 
+function hasParentSuffix(name: string, suffixes: ReadonlySet<string>): boolean {
+  for (let dot = name.indexOf("."); dot !== -1; dot = name.indexOf(".", dot + 1)) {
+    if (suffixes.has(name.slice(dot + 1))) return true;
+  }
+  return false;
+}
+
 function buildGeosite(text: string) {
-  const suffixes = new Set<string>();
+  const suffixes = new Set(["cn"]);
   const exact = new Set<string>();
   const groups = new Map([
     ["domain", suffixes],
@@ -79,17 +86,22 @@ function buildGeosite(text: string) {
     const rule = before(entry, ":@");
     const [kind, name] = rule.split(":", 2);
     if (kind === "regexp" || kind === "keyword") continue;
-    if (rule === "domain:cn") continue; // Added once at the front below.
 
     const group = kind && groups.get(kind);
     if (!group || !name) throw new Error(`invalid geolocation-cn rule: ${entry}`);
     group.add(name);
   }
 
-  if (!suffixes.size && !exact.size) throw new Error("geolocation-cn has no usable domain rules");
+  if (suffixes.size === 1 && !exact.size) throw new Error("geolocation-cn has no usable domain rules");
 
-  const domain = [...exact];
-  const domain_suffix = ["cn", ...suffixes];
+  // Only suffix rules cover descendants, regardless of their order in the source.
+  const domain = [...exact]
+    .filter((name) => !suffixes.has(name) && !hasParentSuffix(name, suffixes))
+    .sort();
+  const domain_suffix = [...suffixes]
+    .filter((name) => name !== "cn" && !hasParentSuffix(name, suffixes))
+    .sort();
+  domain_suffix.unshift("cn");
   const lines: string[] = [];
   for (const name of domain_suffix) lines.push(direct("host-suffix", name));
   for (const name of domain) lines.push(direct("host", name));
